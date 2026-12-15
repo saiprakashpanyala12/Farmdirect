@@ -6,6 +6,7 @@ import { useWishlist } from '@/features/wishlist/WishlistContext'
 import { formatPrice, availableStock, ORGANIC_LABELS, GRADE_COLORS, cn, productUnitPrice, hasActiveSurplusOffer } from '@/lib/utils'
 import StarRating from '@/components/ui/StarRating'
 import OrganicBadge from '@/components/ui/OrganicBadge'
+import ProductImage from '@/components/ui/ProductImage'
 
 interface Props {
   product: Product
@@ -30,13 +31,7 @@ export default function ProductCard({ product, compact = false }: Props) {
     <div className="card-hover group flex flex-col overflow-hidden">
       {/* Image */}
       <div className="relative overflow-hidden aspect-[4/3] bg-gray-100 flex-shrink-0">
-        {image ? (
-          <img src={image} alt={product.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary-50 to-accent-50">
-            <Leaf className="w-12 h-12 text-primary-300" />
-          </div>
-        )}
+        <ProductImage src={image} alt={product.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
 
         {/* Top-left badges */}
         <div className="absolute top-2 left-2 flex flex-col gap-1">

@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/AuthContext'
 import { archiveProduct, listFarmerProducts } from '@/lib/marketplace'
 import { formatPrice } from '@/lib/utils'
 import type { Product } from '@/types/database'
+import ProductImage from '@/components/ui/ProductImage'
 
 export default function FarmerProducts() {
   const { profile } = useAuth()
@@ -60,7 +61,7 @@ export default function FarmerProducts() {
             {products.map(product => (
               <article key={product.id} className="flex flex-wrap items-center gap-4 p-5">
                 <div className="h-16 w-16 overflow-hidden rounded-xl bg-gray-100">
-                  {product.images[0] && <img src={product.images[0]} alt="" className="h-full w-full object-cover" />}
+                  <ProductImage src={product.images[0]} alt="" className="h-full w-full object-cover" />
                 </div>
                 <div className="min-w-[180px] flex-1">
                   <h2 className="font-semibold text-gray-900">{product.name}</h2>

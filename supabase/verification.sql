@@ -15,7 +15,8 @@ where n.nspname in ('public', 'storage')
     (n.nspname = 'public' and c.relname in (
       'profiles', 'farms', 'categories', 'products', 'orders',
       'order_items', 'cart_items', 'quotation_requests',
-      'farmer_expenses', 'harvest_entries'
+      'farmer_expenses', 'harvest_entries', 'wishlist_items',
+      'customer_addresses', 'notifications'
     ))
     or (n.nspname = 'storage' and c.relname = 'objects')
   )
@@ -35,7 +36,8 @@ from pg_policies
 where (schemaname = 'public' and tablename in (
   'profiles', 'farms', 'categories', 'products', 'orders',
   'order_items', 'cart_items', 'quotation_requests',
-  'farmer_expenses', 'harvest_entries'
+  'farmer_expenses', 'harvest_entries', 'wishlist_items',
+  'customer_addresses', 'notifications'
 ))
 or (schemaname = 'storage' and tablename = 'objects')
 order by schemaname, tablename, policyname;
@@ -50,7 +52,8 @@ select
   action_statement
 from information_schema.triggers
 where (event_object_schema = 'public' and event_object_table in (
-  'profiles', 'farms', 'quotation_requests', 'farmer_expenses', 'harvest_entries'
+  'profiles', 'farms', 'orders', 'quotation_requests',
+  'farmer_expenses', 'harvest_entries'
 ))
    or (event_object_schema = 'auth' and event_object_table = 'users')
 order by event_object_schema, event_object_table, trigger_name, event_manipulation;
@@ -70,6 +73,7 @@ where n.nspname = 'public'
     'create_profile_for_new_user',
     'protect_farm_verification',
     'is_farmdirect_admin',
+    'is_product_publicly_visible',
     'user_can_read_order',
     'create_test_order',
     'cancel_pending_order',
@@ -84,16 +88,16 @@ select
   table_schema,
   table_name,
   grantee,
-  privilege_type,
-  column_name
+  privilege_type
 from information_schema.role_table_grants
 where (table_schema = 'public' and table_name in (
   'profiles', 'farms', 'categories', 'products', 'orders',
   'order_items', 'cart_items', 'quotation_requests',
-  'farmer_expenses', 'harvest_entries'
+  'farmer_expenses', 'harvest_entries', 'wishlist_items',
+  'customer_addresses', 'notifications'
 ))
 or (table_schema = 'storage' and table_name = 'objects')
-order by table_schema, table_name, grantee, privilege_type, column_name;
+order by table_schema, table_name, grantee, privilege_type;
 
 select
   table_schema,
@@ -103,8 +107,16 @@ select
   privilege_type
 from information_schema.column_privileges
 where table_schema = 'public'
-  and table_name in ('profiles', 'products', 'orders', 'order_items', 'farmer_expenses', 'harvest_entries')
-  and column_name in ('role', 'is_verified', 'farmer_id', 'customer_id', 'status', 'payment_status', 'quoted_unit_price', 'surplus_price_per_unit', 'surplus_available_until', 'amount', 'expense_date')
+  and table_name in (
+    'profiles', 'products', 'orders', 'order_items', 'farmer_expenses',
+    'harvest_entries', 'wishlist_items', 'customer_addresses', 'notifications'
+  )
+  and column_name in (
+    'role', 'is_verified', 'farmer_id', 'customer_id', 'status',
+    'payment_status', 'quoted_unit_price', 'surplus_price_per_unit',
+    'surplus_available_until', 'amount', 'expense_date', 'user_id',
+    'is_read', 'is_default'
+  )
 order by table_name, grantee, column_name, privilege_type;
 
 -- 5. Confirm the image bucket and its public flag / upload limits.
@@ -124,6 +136,9 @@ select
   to_regclass('public.quotation_requests') as quotation_requests,
   to_regclass('public.farmer_expenses') as farmer_expenses,
   to_regclass('public.harvest_entries') as harvest_entries,
+  to_regclass('public.wishlist_items') as wishlist_items,
+  to_regclass('public.customer_addresses') as customer_addresses,
+  to_regclass('public.notifications') as notifications,
   to_regclass('storage.objects') as storage_objects;
 
 -- 7. Check whether each required security predicate is present in the
@@ -158,10 +173,24 @@ select
     select 1 from pg_policies
     where schemaname = 'public'
       and tablename = 'products'
-      and policyname = 'Verified and approved product listings are visible'
-      and qual ilike '%is_verified%'
-      and qual ilike '%verification_status%'
-  ) as approved_product_visibility_policy_present,
+      and policyname = 'Active farmer products are public'
+      and qual ilike '%is_product_publicly_visible%'
+      and qual ilike '%is_farmdirect_admin%'
+      and exists (
+        select 1
+        from pg_proc p
+        join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public'
+          and p.proname = 'is_product_publicly_visible'
+          and p.prosecdef
+          and has_function_privilege('anon', p.oid, 'execute')
+          and has_function_privilege('authenticated', p.oid, 'execute')
+          and pg_get_functiondef(p.oid) ilike '%product.is_active%'
+          and pg_get_functiondef(p.oid) ilike '%not product.is_archived%'
+          and pg_get_functiondef(p.oid) ilike '%farmer.role = ''farmer''%'
+          and pg_get_functiondef(p.oid) ilike '%farm.farmer_id = product.farmer_id%'
+      )
+  ) as active_farmer_product_visibility_policy_present,
   exists (
     select 1 from pg_proc p
     join pg_namespace n on n.oid = p.pronamespace
@@ -180,7 +209,8 @@ select
   ) as authenticated_only_cancel_function;
 
 -- 8. Verify signup role controls and quotation isolation from the effective
--- deployed schema. All fields in this result should be true.
+-- deployed schema. The onboarding setting is deployment configuration and
+-- defaults to false; the other security checks should be true.
 select
   exists (
     select 1
@@ -232,8 +262,10 @@ select
       and policyname = 'Buyers request quotations'
       and cmd = 'INSERT'
       and with_check ilike '%buyer_id = (select auth.uid())%'
-      and with_check ilike '%is_active%'
-      and with_check ilike '%verification_status%'
+      and with_check ilike '%product.is_active%'
+      and with_check ilike '%not product.is_archived%'
+      and with_check ilike '%farmer.role = ''farmer''%'
+      and with_check ilike '%farm.farmer_id = product.farmer_id%'
   ) as quotation_request_policy_present,
   exists (
     select 1
@@ -258,8 +290,8 @@ select
   public.farmdirect_development_onboarding_enabled()
     as development_onboarding_enabled;
 
--- 9. Verify the farmer operations and surplus pricing schema (migrations
--- 008/009). Each boolean should be true after those migrations are applied.
+-- 9. Verify farmer operations, surplus pricing, and customer feature RLS.
+-- Each boolean should be true after migrations 008-013 are applied.
 select
   exists (
     select 1 from pg_class c
@@ -287,4 +319,46 @@ select
     where n.nspname = 'public' and p.proname = 'create_test_order'
       and pg_get_functiondef(p.oid) ilike '%surplus_price_per_unit%'
       and pg_get_functiondef(p.oid) ilike '%surplus_available_until%'
-  ) as checkout_revalidates_surplus_pricing;
+  ) as checkout_revalidates_surplus_pricing,
+  (
+    select count(*) = 3
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public'
+      and c.relname in ('wishlist_items', 'customer_addresses', 'notifications')
+      and c.relrowsecurity
+  ) as customer_feature_rls_enabled,
+  exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'wishlist_items'
+      and policyname = 'Wishlist ownership cap'
+      and permissive = 'RESTRICTIVE'
+      and qual ilike '%user_id = (select auth.uid())%'
+      and with_check ilike '%user_id = (select auth.uid())%'
+  ) as wishlist_ownership_cap_present,
+  exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'customer_addresses'
+      and policyname = 'Address ownership cap'
+      and permissive = 'RESTRICTIVE'
+      and qual ilike '%user_id = (select auth.uid())%'
+      and with_check ilike '%user_id = (select auth.uid())%'
+  ) as address_ownership_cap_present,
+  exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'notifications'
+      and policyname = 'Users read their own notifications'
+      and qual ilike '%user_id = (select auth.uid())%'
+  ) as notification_ownership_policy_present,
+  exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'notifications'
+      and policyname = 'Users mark their own notifications read'
+      and qual ilike '%user_id = (select auth.uid())%'
+      and with_check ilike '%user_id = (select auth.uid())%'
+      and with_check ilike '%is_read%'
+  ) as notification_update_ownership_policy_present;

@@ -66,7 +66,7 @@ export function marketplaceOrderView(order: MarketplaceOrder): OrderView {
     items: (order.items ?? []).map(item => ({
       id: item.id,
       name: item.product_name,
-      image: item.product_image,
+      image: item.product_image ?? undefined,
       quantity: item.quantity,
       unit: item.unit,
       total: item.total_price,
@@ -75,6 +75,6 @@ export function marketplaceOrderView(order: MarketplaceOrder): OrderView {
     deliveryCharge: order.delivery_charge,
     total: order.total_amount,
     deliveryAddress,
-    deliverySlot: order.delivery_slot,
+    deliverySlot: order.delivery_slot ?? undefined,
   }
 }

@@ -1,6 +1,7 @@
 import { X, ShoppingCart, Trash2, Plus, Minus, ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useCart } from './CartContext'
+import ProductImage from '@/components/ui/ProductImage'
 import { formatPrice, productUnitPrice } from '@/lib/utils'
 
 export default function CartDrawer() {
@@ -39,7 +40,7 @@ export default function CartDrawer() {
                       return (
                         <div key={product.id} className="flex gap-3 bg-gray-50 rounded-xl p-3">
                           <div className="w-16 h-16 rounded-lg overflow-hidden bg-gray-200 flex-shrink-0">
-                            {product.images?.[0] && <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover" />}
+                            <ProductImage src={product.images?.[0]} alt={product.name} className="w-full h-full object-cover" />
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-semibold text-gray-900 truncate">{product.name}</p>

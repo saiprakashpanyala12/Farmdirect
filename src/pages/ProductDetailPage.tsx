@@ -6,6 +6,7 @@ import { useCart } from '@/features/cart/CartContext'
 import { useProducts } from '@/features/products/useProducts'
 import OrganicBadge from '@/components/ui/OrganicBadge'
 import StarRating from '@/components/ui/StarRating'
+import ProductImage from '@/components/ui/ProductImage'
 import { IS_DEMO_MODE } from '@/lib/constants'
 import { availableStock, formatDate, formatPrice, productUnitPrice, hasActiveSurplusOffer } from '@/lib/utils'
 
@@ -52,13 +53,7 @@ export default function ProductDetailPage() {
 
       <div className="grid gap-8 lg:grid-cols-2">
         <div className="overflow-hidden rounded-3xl bg-gray-100">
-          {product.images[0] ? (
-            <img src={product.images[0]} alt={product.name} className="h-full min-h-[320px] w-full object-cover lg:min-h-[520px]" />
-          ) : (
-            <div className="flex min-h-[320px] items-center justify-center text-primary-400 lg:min-h-[520px]">
-              <Leaf className="h-20 w-20" />
-            </div>
-          )}
+          <ProductImage src={product.images[0]} alt={product.name} className="h-full min-h-[320px] w-full object-cover lg:min-h-[520px]" />
         </div>
 
         <div className="flex flex-col">

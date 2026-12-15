@@ -8,6 +8,7 @@ import { demoOrderView, marketplaceOrderView, type OrderView } from '@/features/
 import { IS_DEMO_MODE } from '@/lib/constants'
 import { cancelPendingOrder, getCustomerOrder } from '@/lib/marketplace'
 import { formatDate, formatPrice } from '@/lib/utils'
+import ProductImage from '@/components/ui/ProductImage'
 
 export default function CustomerOrderDetail() {
   const { id } = useParams()
@@ -25,7 +26,7 @@ export default function CustomerOrderDetail() {
         const orderId = decodeURIComponent(id)
         if (IS_DEMO_MODE) {
           const demoOrder = findDemoOrder(orderId)
-          if (demoOrder?.customerEmail === profile.email && active) setOrder(demoOrderView(demoOrder))
+          if (demoOrder && demoOrder.customerEmail === profile.email && active) setOrder(demoOrderView(demoOrder))
         } else {
           const result = await getCustomerOrder(orderId, profile.id)
           if (result && active) setOrder(marketplaceOrderView(result))
@@ -95,7 +96,7 @@ export default function CustomerOrderDetail() {
             {order.items.map(item => (
               <div key={item.id} className="flex items-center gap-3 py-4">
                 <div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-gray-100">
-                  {item.image && <img src={item.image} alt="" className="h-full w-full object-cover" />}
+                  <ProductImage src={item.image} alt={item.name} className="h-full w-full object-cover" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-gray-900">{item.name}</p>

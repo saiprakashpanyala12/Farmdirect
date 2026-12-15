@@ -4,6 +4,7 @@ import { Heart, ShoppingCart, Trash2 } from 'lucide-react'
 import { useAuth } from '@/features/auth/AuthContext'
 import { useCart } from '@/features/cart/CartContext'
 import { useWishlist } from '@/features/wishlist/WishlistContext'
+import ProductImage from '@/components/ui/ProductImage'
 import { listWishlistProducts } from '@/lib/marketplace'
 import { supabase } from '@/lib/supabase'
 import type { Product } from '@/types/database'
@@ -91,7 +92,7 @@ export default function CustomerWishlist() {
                 <article key={product.id} className="overflow-hidden rounded-xl border border-gray-200 bg-white">
                   <Link to={`/products/${product.id}`} className="block">
                     {product.images?.[0]
-                      ? <img src={product.images[0]} alt={product.name} className="h-48 w-full object-cover" loading="lazy" />
+                      ? <ProductImage src={product.images[0]} alt={product.name} className="h-48 w-full object-cover" loading="lazy" />
                       : <div className="flex h-48 items-center justify-center bg-gray-50 text-sm text-gray-500">No product image</div>}
                   </Link>
                   <div className="p-4">

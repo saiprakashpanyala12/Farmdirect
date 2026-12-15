@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { listFarmerProducts } from '@/lib/marketplace'
 import type { Farm, Product } from '@/types/database'
 import { formatPrice } from '@/lib/utils'
+import ProductImage from '@/components/ui/ProductImage'
 
 export default function FarmerProfilePage() {
   const { id = '' } = useParams()
@@ -57,7 +58,7 @@ export default function FarmerProfilePage() {
       <h2 className="mb-4 text-xl font-semibold">Available products</h2>
       {products.length === 0 ? <p className="rounded-xl border border-gray-200 bg-white p-5 text-sm text-gray-600">No active products are currently listed.</p>
         : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{products.map(product => <Link key={product.id} to={`/products/${product.id}`} className="overflow-hidden rounded-xl border border-gray-200 bg-white hover:shadow-md">
-          {product.images[0] ? <img src={product.images[0]} alt={product.name} className="h-44 w-full object-cover" /> : <div className="flex h-44 items-center justify-center bg-gray-50 text-sm text-gray-500">No product image</div>}
+          <ProductImage src={product.images[0]} alt={product.name} className="h-44 w-full object-cover" />
           <div className="p-4"><h3 className="font-semibold">{product.name}</h3><p className="mt-1 text-sm text-gray-600">{formatPrice(product.price_per_unit)} / {product.unit}</p></div>
         </Link>)}</div>}
     </section>

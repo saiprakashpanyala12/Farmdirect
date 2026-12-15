@@ -6,6 +6,7 @@ import { useCart } from '@/features/cart/CartContext'
 import { useAuth } from '@/features/auth/AuthContext'
 import { requestQuotation } from '@/lib/marketplace'
 import { availableStock, formatPrice, productUnitPrice } from '@/lib/utils'
+import ProductImage from '@/components/ui/ProductImage'
 
 export default function BulkOrderingPage() {
   const { products, isLoading, error } = useProducts()
@@ -20,7 +21,7 @@ export default function BulkOrderingPage() {
   const [submitting, setSubmitting] = useState(false)
   const bulkProducts = products.filter(product =>
     product.quantity_available > 0 &&
-    ((product.bulk_price_tiers?.length ?? 0) > 0 || product.min_order_qty > 1 || (product.bulk_discount_percent ?? 0) > 0)
+    ((product.bulk_price_tiers?.length ?? 0) > 0 || product.min_order_qty > 1)
   )
 
   return (
@@ -42,7 +43,7 @@ export default function BulkOrderingPage() {
             const isSelected = selectedId === product.id
             return <article key={product.id} className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
               <Link to={`/products/${product.id}`} className="block h-44 bg-gray-100">
-                {product.images[0] ? <img src={product.images[0]} alt={product.name} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-sm text-gray-500">No product image</div>}
+                <ProductImage src={product.images[0]} alt={product.name} className="h-full w-full object-cover" />
               </Link>
               <div className="p-5">
                 <h2 className="font-semibold text-gray-900"><Link to={`/products/${product.id}`}>{product.name}</Link></h2>
